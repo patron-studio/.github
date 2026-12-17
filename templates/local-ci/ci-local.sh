@@ -12,6 +12,13 @@
 # package.json, and fill in the two marked sections from the repo's ci.yml.
 set -euo pipefail
 
+# One machine-wide queue for heavy checks (scripts/heavy-lock.sh, from
+# templates/local-checks/): a release check never runs on top of another
+# session's hooks. docs/local-checks.md rule 1.
+if [ -z "${HEAVY_LOCK_HELD:-}" ]; then
+  exec bash "$(dirname "$0")/heavy-lock.sh" bash "$0" "$@"
+fi
+
 fail() {
   echo "ci:local: $*" >&2
   exit 1
@@ -37,8 +44,11 @@ merged=$(git merge-tree --write-tree origin/main HEAD) ||
 [ "$merged" = "$(git rev-parse 'HEAD^{tree}')" ] ||
   fail 'origin/main has changes this commit lacks; merge main in first.'
 
-# --- The CI job's env (copy its `env:` block as exports) ---
-# export SKIP_ENV_VALIDATION=1
+# --- The CI job's env: the same file ci.yml and the hooks load, so Turbo
+# replays what the push hook already ran (docs/local-checks.md rule 2) ---
+# set -a
+# . scripts/ci-env.sh
+# set +a
 
 # --- The CI job's steps, in order ---
 pnpm install --frozen-lockfile

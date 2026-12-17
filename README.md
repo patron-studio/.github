@@ -12,7 +12,7 @@ Org-wide defaults for every repository in [`patron-studio`](https://github.com/p
 | `CODEOWNERS`                | Code owners for this repo only. Not inherited: a repo that wants one copies it.                   |
 | `workflow-templates/`       | "Use this template" entries that appear under _Actions → New workflow → By patron-studio_.        |
 | `.github/workflows/`        | Reusable workflows (`on: workflow_call`) that repos invoke via `uses:` — update once, all callers get it. |
-| `templates/`                | Copy-paste-able per-repo files that GitHub doesn't inherit (e.g. `dependabot.yml`).               |
+| `templates/`                | Copy-paste-able per-repo files that GitHub doesn't inherit (e.g. `dependabot.yml`, `heavy-lock.sh`). |
 
 ## How GitHub picks these up
 
@@ -76,6 +76,14 @@ Every repo's branch and merge rules come from
 `Gitleaks`, merge commits only, auto-merge on `dev` and `staging`, and a
 bypass that only a maintainer can use, by ticking it on a PR. Apply or check a
 repo with `scripts/apply-repo-standard.sh` (dry run by default).
+
+## Local checks
+
+How every repo's git hooks and `ci:local` run: one queue for heavy checks
+across sessions and repos, staged-file checks on commit, cache-safe Turbo
+config, and a deploy check before a release. See
+[`docs/local-checks.md`](docs/local-checks.md); the shared lock script is
+[`templates/local-checks/heavy-lock.sh`](templates/local-checks/heavy-lock.sh).
 
 ## What this _doesn't_ cover
 
