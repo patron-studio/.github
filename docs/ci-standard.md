@@ -40,6 +40,11 @@ pre-push hook (Lefthook or Husky) runs the same commands as its `CI` job,
 including coverage thresholds. That way a CI failure shows up locally first,
 not on the release PR. Turbo's cache makes a repeat run nearly instant.
 
+How the hooks and `ci:local` stay fast without skipping anything (one queue
+for heavy checks across sessions, staged-file checks on commit, one env file
+so Turbo replays a run instead of repeating it) is in
+[local-checks.md](local-checks.md).
+
 Before opening a release PR, run `pnpm ci:local` on a clean, pushed `dev`. It
 runs the `CI` job's steps against that exact commit and records a `local-ci`
 status. The release PR's `CI` job then skips its steps (see
@@ -61,7 +66,10 @@ something to ship, not after every dev merge.
   Without one, a hung job can bill up to six hours.
 - **One job per gate, sharing one install.** Each parallel job pays its own
   setup, install and rounding. Heavy jobs (build, E2E) use `needs: ci`, so they
-  never start when CI has already failed.
+  never start when CI has already failed. The exception is a test suite over
+  about 10 minutes on one runner: shard it across a matrix beside one checks
+  job, and make the job named `CI` judge them all (omkai: four shards, about 8
+  minutes instead of 25; see [local-checks.md](local-checks.md) rule 5).
 - **Caches:**
   - The pnpm store: `actions/setup-node` with `cache: pnpm`.
   - Turbo: Vercel Remote Cache (see below). Packages a release didn't touch

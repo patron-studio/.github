@@ -18,6 +18,8 @@
 #   - every workflow a newer push or PR update can supersede sets a
 #     concurrency group
 #   - a repo with a turbo.json uses Vercel Remote Cache in ci.yml
+#   - scripts/heavy-lock.sh is the current template copy, and ci-local.sh
+#     runs under it (docs/local-checks.md)
 #   - no CodeQL (it needs a paid Code Security licence on private repos)
 #   - every deployment_status job without `needs` filters on the deployment
 #     in its `if:`, so no runner starts for deploys it ignores
@@ -140,6 +142,20 @@ for REPO in "$@"; do
   done
   turbo=0
   gh api "repos/$REPO/contents/turbo.json?ref=$ref" >/dev/null 2>&1 && turbo=1
+
+  # The heavy-check queue (docs/local-checks.md rule 1): an identical copy of
+  # the template, used by ci:local.
+  here=$(cd "$(dirname "$0")/.." && pwd)
+  want=$(head -2 "$here/templates/local-checks/heavy-lock.sh" | tail -1)
+  have=$(gh api "repos/$REPO/contents/scripts/heavy-lock.sh?ref=$ref" --jq .content 2>/dev/null | base64 --decode 2>/dev/null | head -2 | tail -1 || true)
+  if [ -z "$have" ]; then
+    echo "missing scripts/heavy-lock.sh (templates/local-checks/, docs/local-checks.md)" >>"$dir/.violations"
+  elif [ "$have" != "$want" ]; then
+    echo "scripts/heavy-lock.sh is not the current template ($have)" >>"$dir/.violations"
+  fi
+  if ! gh api "repos/$REPO/contents/scripts/ci-local.sh?ref=$ref" --jq .content 2>/dev/null | base64 --decode 2>/dev/null | grep -q heavy-lock.sh; then
+    echo "scripts/ci-local.sh does not run under heavy-lock.sh" >>"$dir/.violations"
+  fi
   TURBO_REPO=$turbo ruby -e "$CHECK" "$dir"/*.y*ml >>"$dir/.violations"
 
   if [ -s "$dir/.violations" ]; then
