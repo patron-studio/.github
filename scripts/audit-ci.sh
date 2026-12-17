@@ -96,7 +96,8 @@ ARGV.each do |path|
     puts "#{name}: uses CodeQL, which needs a paid Code Security licence; Semgrep covers static analysis"
   end
 
-  if supersedable(on) && !doc["concurrency"]
+  # A workflow that must never drop a queued run says so in a comment.
+  if supersedable(on) && !doc["concurrency"] && !File.read(path).include?("No concurrency group on purpose")
     puts "#{name}: runs on every push or PR update without a concurrency group"
   end
 
